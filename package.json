@@ -1,0 +1,18 @@
+{
+  "name": "ddbms-commerce",
+  "version": "1.0.0",
+  "description": "Distributed E-Commerce Database API with Hash Sharding, Replication, and 2PC",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "seed": "node scripts/seed.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "autocannon": "^9.0.0"
+  }
+}

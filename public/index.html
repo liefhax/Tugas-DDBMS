@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DDBMS E-Commerce Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; color: #f8fafc; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+    .shard-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .badge.up { border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .badge.down { border-color: rgba(239,68,68,0.55); color: #fca5a5; background: rgba(239,68,68,0.12); }
+    .badge.shard1 { border-color: #38bdf8; color: #7dd3fc; }
+    .badge.shard2 { border-color: #a78bfa; color: #c4b5fd; }
+    .badge.shard3 { border-color: #f59e0b; color: #fcd34d; }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.up { background: var(--green); }
+    .dot.down { background: var(--red); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .metric-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .metric-value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; color: #f8fafc; }
+    .metric-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 540px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    h2 {
+      margin: 0 0 12px 0;
+      font-size: 1rem;
+      color: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: 10px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      flex: 1 1 110px;
+    }
+    input, select {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      width: 100%;
+    }
+    button {
+      background: var(--primary);
+      color: #082f49;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .result-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.83rem;
+      margin-top: 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .result-box.ok { border-color: rgba(34,197,94,0.45); }
+    .result-box.err { border-color: rgba(239,68,68,0.55); color: #fca5a5; }
+    .banner-warn {
+      background: rgba(245,158,11,0.14);
+      border: 1px solid rgba(245,158,11,0.45);
+      color: #fde68a;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      margin-bottom: 10px;
+    }
+    .table-wrap {
+      max-height: 360px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    tr:hover td { background: rgba(56,189,248,0.06); }
+    .clickable { cursor: pointer; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>DDBMS E-Commerce Dashboard</h1>
+        <div class="subtitle" id="configMeta">Memuat konfigurasi cluster...</div>
+      </div>
+      <div class="shard-bar" id="shardBar"></div>
+    </header>
+
+    <div class="metrics">
+      <div class="card">
+        <div class="metric-label">Total Saldo Global</div>
+        <div class="metric-value" id="metricBalance">-</div>
+        <div class="metric-sub" id="metricBalanceSub">GET /total-balance</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Total Pelanggan</div>
+        <div class="metric-value" id="metricCustomers">-</div>
+        <div class="metric-sub" id="metricPerShard">-</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Total Order</div>
+        <div class="metric-value" id="metricOrders">-</div>
+        <div class="metric-sub" id="metricOrderVol">Volume: -</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Produk Tereplikasi</div>
+        <div class="metric-value" id="metricProducts">-</div>
+        <div class="metric-sub" id="metricReplicaRead">Replika baca: -</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Panel 1: Cari Pelanggan + Buat Order + Tambah Pelanggan -->
+      <div class="card">
+        <h2>
+          <span>Cari Pelanggan (Single-Shard Routing)</span>
+          <button class="secondary" onclick="refreshAll()">Refresh Semua</button>
+        </h2>
+        <form class="row" onsubmit="searchCustomer(event)">
+          <label>
+            Customer ID
+            <input type="number" id="searchId" value="7" min="1" required />
+          </label>
+          <button type="submit">Cari</button>
+        </form>
+        <div id="searchResult" class="result-box">Masukkan ID pelanggan (mis. 7) lalu klik Cari.</div>
+
+        <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+
+        <h2><span>Transfer Saldo (Lokal / 2PC Lintas Shard)</span></h2>
+        <form class="row" onsubmit="submitTransfer(event)">
+          <label>
+            Dari ID
+            <input type="number" id="txFrom" value="1" min="1" required />
+          </label>
+          <label>
+            Ke ID
+            <input type="number" id="txTo" value="7" min="1" required />
+          </label>
+          <label>
+            Jumlah
+            <input type="number" id="txAmount" value="50" min="0.01" step="0.01" required />
+          </label>
+          <button type="submit">Transfer</button>
+        </form>
+        <div id="transferResult" class="result-box" style="display:none;"></div>
+
+        <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+
+        <h2><span>Buat Order Baru (Co-Located Local ACID)</span></h2>
+        <form class="row" onsubmit="submitOrder(event)">
+          <label>
+            Customer ID
+            <input type="number" id="ordCustomer" value="7" min="1" required />
+          </label>
+          <label>
+            Produk
+            <select id="ordProduct"></select>
+          </label>
+          <label>
+            Qty
+            <input type="number" id="ordQty" value="1" min="1" required />
+          </label>
+          <button type="submit">Pesan</button>
+        </form>
+        <div id="orderResult" class="result-box" style="display:none;"></div>
+      </div>
+
+      <!-- Panel 2: Pelanggan + Tambah Pelanggan -->
+      <div class="card">
+        <h2>
+          <span>Daftar Pelanggan & Lokasi Shard (Limit 100)</span>
+          <span class="mono" id="custCountLabel">-</span>
+        </h2>
+        <div id="custWarn" class="banner-warn" style="display:none;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Shard</th>
+                <th>Nama</th>
+                <th>Email</th>
+                <th>Saldo</th>
+              </tr>
+            </thead>
+            <tbody id="customersBody"></tbody>
+          </table>
+        </div>
+
+        <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+
+        <h2><span>Tambah Pelanggan Baru</span></h2>
+        <form class="row" onsubmit="submitCustomer(event)">
+          <label>
+            Nama
+            <input type="text" id="newCustName" placeholder="Siti Aminah" required />
+          </label>
+          <label>
+            Email
+            <input type="email" id="newCustEmail" placeholder="siti@example.com" required />
+          </label>
+          <label>
+            Saldo Awal
+            <input type="number" id="newCustBal" value="1000" min="0" step="0.01" required />
+          </label>
+          <button type="submit">Tambah</button>
+        </form>
+        <div id="custCreateResult" class="result-box" style="display:none;"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Panel 3: Produk Tereplikasi -->
+      <div class="card">
+        <h2>
+          <span>Produk (Replikasi Penuh + Random Failover)</span>
+          <button class="secondary" onclick="loadProducts(true)">Baca Replika Acak</button>
+        </h2>
+        <div id="replicaLog" class="result-box ok" style="margin-bottom:10px;">Memuat replika produk...</div>
+        <div class="table-wrap" style="max-height:260px;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nama Produk</th>
+                <th>Harga</th>
+                <th>Stok</th>
+              </tr>
+            </thead>
+            <tbody id="productsBody"></tbody>
+          </table>
+        </div>
+
+        <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+
+        <h2><span>Tambah Produk (2PC Semua Replika)</span></h2>
+        <form class="row" onsubmit="submitProduct(event)">
+          <label>
+            Nama Produk
+            <input type="text" id="prodName" placeholder="USB-C SSD Case" required />
+          </label>
+          <label>
+            Harga
+            <input type="number" id="prodPrice" value="25" min="0" step="0.01" required />
+          </label>
+          <label>
+            Stok
+            <input type="number" id="prodStock" value="50" min="0" required />
+          </label>
+          <button type="submit">Tambah via 2PC</button>
+        </form>
+        <div id="prodCreateResult" class="result-box" style="display:none;"></div>
+      </div>
+
+      <!-- Panel 4: Status 2PC & Log Koordinator -->
+      <div class="card">
+        <h2>
+          <span>Status 2PC & Log Koordinator</span>
+          <button class="secondary" onclick="runRecovery()">Jalankan Recovery</button>
+        </h2>
+        <div id="twoPcPrepared" class="result-box">Memuat status pg_prepared_xacts...</div>
+        <div class="table-wrap" style="max-height:220px; margin-top:10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>GID</th>
+                <th>Tipe</th>
+                <th>Partisipan</th>
+                <th>Keputusan</th>
+              </tr>
+            </thead>
+            <tbody id="logsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fmtNum = (n) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    async function apiFetch(url, options) {
+      const t0 = performance.now();
+      const res = await fetch(url, options);
+      const ms = Math.round(performance.now() - t0);
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, ms, data };
+    }
+
+    function shardBadge(shard) {
+      return `<span class="badge shard${shard}">Shard ${shard}</span>`;
+    }
+
+    async function loadHealth() {
+      const { data } = await apiFetch('/health');
+      const bar = document.getElementById('shardBar');
+      const meta = document.getElementById('configMeta');
+      if (!data || !data.shards) {
+        bar.innerHTML = '<span class="badge down">API Down</span>';
+        return;
+      }
+      meta.textContent = `SHARD_COUNT=${data.shardCount} | AUTO_RECOVERY=${data.autoRecovery} | COMMIT_DELAY=${data.commitDelayMs}ms (${data.commitDelayMode})`;
+      bar.innerHTML = data.shards.map((s) => `
+        <span class="badge ${s.status}">
+          <span class="dot ${s.status}"></span>
+          Shard ${s.shard}: ${s.status.toUpperCase()} (${s.latencyMs}ms)
+        </span>
+      `).join('') + `<button class="secondary" onclick="loadHealth()">Cek Health</button>`;
+    }
+
+    async function loadMetrics() {
+      const [balRes, statsRes] = await Promise.all([apiFetch('/total-balance'), apiFetch('/stats')]);
+      const balEl = document.getElementById('metricBalance');
+      const balSub = document.getElementById('metricBalanceSub');
+
+      if (balRes.ok) {
+        balEl.textContent = fmtNum(balRes.data.totalBalance);
+        balEl.style.color = '#f8fafc';
+        balSub.textContent = `${balRes.data.totalAccounts} akun (${balRes.ms}ms)`;
+      } else {
+        balEl.textContent = 'UNAVAILABLE';
+        balEl.style.color = '#fca5a5';
+        balSub.textContent = balRes.data.error || `HTTP ${balRes.status}`;
+      }
+
+      if (statsRes.ok && statsRes.data.totals) {
+        const t = statsRes.data.totals;
+        document.getElementById('metricCustomers').textContent = t.customers;
+        document.getElementById('metricOrders').textContent = t.orders;
+        document.getElementById('metricOrderVol').textContent = `Volume: ${fmtNum(t.orderVolume)}`;
+        document.getElementById('metricProducts').textContent = t.replicatedProducts;
+        document.getElementById('metricPerShard').textContent = statsRes.data.perShard
+          .map((s) => `S${s.shard}: ${s.status === 'up' ? s.customers : 'DOWN'}`)
+          .join(' | ');
+      }
+    }
+
+    async function loadCustomers() {
+      const { ok, data } = await apiFetch('/customers');
+      const warn = document.getElementById('custWarn');
+      const body = document.getElementById('customersBody');
+      const countLbl = document.getElementById('custCountLabel');
+
+      if (!ok) {
+        warn.style.display = 'block';
+        warn.textContent = data.error || 'Gagal memuat daftar pelanggan';
+        body.innerHTML = '';
+        return;
+      }
+
+      if (data.partial) {
+        warn.style.display = 'block';
+        warn.textContent = `Sebagian shard mati (${data.unavailableShards.map((s) => 'Shard ' + s.shard).join(', ')}): pelanggan di shard mati tidak tersedia.`;
+      } else {
+        warn.style.display = 'none';
+      }
+
+      countLbl.textContent = `${data.count} baris`;
+      body.innerHTML = data.customers.map((c) => `
+        <tr class="clickable" onclick="inspectCustomer(${c.id})">
+          <td>${c.id}</td>
+          <td>${shardBadge(c.shard)}</td>
+          <td>${c.name}</td>
+          <td class="mono">${c.email}</td>
+          <td>${fmtNum(c.balance)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function inspectCustomer(id) {
+      document.getElementById('searchId').value = id;
+      searchCustomer();
+    }
+
+    async function searchCustomer(e) {
+      if (e) e.preventDefault();
+      const id = document.getElementById('searchId').value;
+      const box = document.getElementById('searchResult');
+      const { ok, status, ms, data } = await apiFetch(`/customers/${encodeURIComponent(id)}?includeOrders=1`);
+      box.className = `result-box ${ok ? 'ok' : 'err'}`;
+      if (!ok) {
+        box.textContent = `HTTP ${status} (${ms}ms): ${JSON.stringify(data, null, 2)}`;
+        return;
+      }
+      const c = data.customer;
+      const ordersTxt = (data.orders || []).length
+        ? data.orders.map((o) => `  - ${o.id} | ${o.product_name} x${o.quantity} = ${fmtNum(o.total_amount)}`).join('\n')
+        : '  (belum ada order)';
+      box.textContent =
+        `Shard: ${data.shard} (${ms}ms)\n` +
+        `ID: ${c.id} | Nama: ${c.name} | Email: ${c.email}\n` +
+        `Saldo: ${fmtNum(c.balance)}\n` +
+        `Riwayat Order:\n${ordersTxt}`;
+    }
+
+    const replicaHistory = [];
+
+    async function loadProducts(manualClick = false) {
+      const { ok, ms, data } = await apiFetch('/products');
+      const body = document.getElementById('productsBody');
+      const select = document.getElementById('ordProduct');
+      const readMeta = document.getElementById('metricReplicaRead');
+      const logBox = document.getElementById('replicaLog');
+
+      if (!ok) {
+        readMeta.textContent = 'Semua replika DOWN';
+        logBox.className = 'result-box err';
+        logBox.textContent = 'Semua replika produk DOWN!';
+        body.innerHTML = '';
+        return;
+      }
+
+      const failoverNote = data.failedAttempts && data.failedAttempts.length
+        ? ` (failover dari shard ${data.failedAttempts.map((f) => f.shard).join(',')})`
+        : '';
+      readMeta.textContent = `Dilayani Shard ${data.servedByShard} (${ms}ms)${failoverNote}`;
+
+      const entry = `#${replicaHistory.length + 1}${manualClick ? ' [klik]' : ' [init]'}: Dilayani Shard ${data.servedByShard} (${ms}ms, ${data.count} produk)${failoverNote}`;
+      replicaHistory.unshift(entry);
+      if (replicaHistory.length > 5) replicaHistory.pop();
+      logBox.className = 'result-box ok';
+      logBox.textContent = replicaHistory.join('\n');
+
+      body.innerHTML = data.products.map((p) => `
+        <tr>
+          <td>${p.id}</td>
+          <td>${p.name}</td>
+          <td>${fmtNum(p.price)}</td>
+          <td>${p.stock}</td>
+        </tr>
+      `).join('');
+
+      select.innerHTML = data.products.map((p) => `
+        <option value="${p.id}">#${p.id} ${p.name} (${fmtNum(p.price)})</option>
+      `).join('');
+    }
+
+    async function submitTransfer(e) {
+      e.preventDefault();
+      const box = document.getElementById('transferResult');
+      box.style.display = 'block';
+      const payload = {
+        from_customer_id: Number(document.getElementById('txFrom').value),
+        to_customer_id: Number(document.getElementById('txTo').value),
+        amount: Number(document.getElementById('txAmount').value),
+      };
+      const { ok, status, ms, data } = await apiFetch('/transfer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      box.className = `result-box ${ok ? 'ok' : 'err'}`;
+      box.textContent = `HTTP ${status} (${ms}ms):\n${JSON.stringify(data, null, 2)}`;
+      refreshAfterMutation();
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      const box = document.getElementById('orderResult');
+      box.style.display = 'block';
+      const payload = {
+        customer_id: Number(document.getElementById('ordCustomer').value),
+        product_id: Number(document.getElementById('ordProduct').value),
+        quantity: Number(document.getElementById('ordQty').value),
+      };
+      const { ok, status, ms, data } = await apiFetch('/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      box.className = `result-box ${ok ? 'ok' : 'err'}`;
+      box.textContent = `HTTP ${status} (${ms}ms):\n${JSON.stringify(data, null, 2)}`;
+      refreshAfterMutation();
+    }
+
+    async function submitCustomer(e) {
+      e.preventDefault();
+      const box = document.getElementById('custCreateResult');
+      box.style.display = 'block';
+      const payload = {
+        name: document.getElementById('newCustName').value,
+        email: document.getElementById('newCustEmail').value,
+        initialBalance: Number(document.getElementById('newCustBal').value),
+      };
+      const { ok, status, ms, data } = await apiFetch('/customers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      box.className = `result-box ${ok ? 'ok' : 'err'}`;
+      box.textContent = `HTTP ${status} (${ms}ms):\n${JSON.stringify(data, null, 2)}`;
+      refreshAfterMutation();
+    }
+
+    async function submitProduct(e) {
+      e.preventDefault();
+      const box = document.getElementById('prodCreateResult');
+      box.style.display = 'block';
+      const payload = {
+        name: document.getElementById('prodName').value,
+        price: Number(document.getElementById('prodPrice').value),
+        stock: Number(document.getElementById('prodStock').value),
+      };
+      const { ok, status, ms, data } = await apiFetch('/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      box.className = `result-box ${ok ? 'ok' : 'err'}`;
+      box.textContent = `HTTP ${status} (${ms}ms):\n${JSON.stringify(data, null, 2)}`;
+      refreshAfterMutation();
+    }
+
+    async function loadTwoPcStatus() {
+      const { ok, data } = await apiFetch('/2pc/status');
+      const prepBox = document.getElementById('twoPcPrepared');
+      const logsBody = document.getElementById('logsBody');
+      if (!ok) {
+        prepBox.className = 'result-box err';
+        prepBox.textContent = 'Gagal membaca status 2PC';
+        return;
+      }
+      prepBox.className = 'result-box';
+      prepBox.textContent = data.preparedByShard
+        .map((s) => `Shard ${s.shard} (${s.status}): ${s.preparedXacts.length} prepared tx` +
+          (s.preparedXacts.length ? ' -> ' + s.preparedXacts.map((x) => x.gid).join(', ') : ''))
+        .join('\n');
+
+      logsBody.innerHTML = (data.recentLogs || []).slice(0, 15).map((l) => `
+        <tr>
+          <td class="mono">${l.gid}</td>
+          <td>${l.type}</td>
+          <td>[${(l.participants || []).join(', ')}]</td>
+          <td><strong>${l.decision}</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    async function runRecovery() {
+      const { ok, data } = await apiFetch('/recovery/run', { method: 'POST' });
+      const prepBox = document.getElementById('twoPcPrepared');
+      prepBox.className = `result-box ${ok ? 'ok' : 'err'}`;
+      prepBox.textContent = JSON.stringify(data, null, 2);
+      refreshAfterMutation();
+    }
+
+    function refreshAfterMutation() {
+      loadMetrics();
+      loadCustomers();
+      loadProducts();
+      loadTwoPcStatus();
+      searchCustomer();
+    }
+
+    function refreshAll() {
+      loadHealth();
+      loadMetrics();
+      loadCustomers();
+      loadProducts();
+      loadTwoPcStatus();
+      searchCustomer();
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
