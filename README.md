@@ -9,8 +9,8 @@ Aplikasi web e-commerce berbasis **Distributed Database Management System (DDBMS
 ## Arsitektur Singkat
 
 - **`ddbms_api`** (`node:20-alpine`, `384 MB`, `0.50 CPU`, port `3000`): API gateway, router hash `md5(key) mod SHARD_COUNT`, koordinator 2PC, dan penyaji frontend statis.
-- **`ddbms_shard1`**, **`ddbms_shard2`**, **`ddbms_shard3`** (`postgres:16-alpine`, masing-masing `512 MB`, `0.50 CPU`, `max_prepared_transactions=50`, port host `127.0.0.1:54321..54323`): node database dengan data persisten bind-mounted ke `/opt/ddbms-commerce/data/shard{1..3}`.
-- **Log Koordinator 2PC**: disimpan secara durable (`fsync` file + rename atomik + `fsync` direktori) di `/opt/ddbms-commerce/data/coordinator/`.
+- **`ddbms_shard1`**, **`ddbms_shard2`**, **`ddbms_shard3`** (`postgres:16-alpine`, masing-masing `512 MB`, `0.50 CPU`, `max_prepared_transactions=50`, port host `127.0.0.1:54321..54323`): node database dengan data persisten bind-mounted ke `../data/shard{1..3}`.
+- **Log Koordinator 2PC**: disimpan secara durable (`fsync` file + rename atomik + `fsync` direktori) di `../data/coordinator/`.
 
 ### Skema Fragmentasi & Alokasi
 
@@ -25,14 +25,17 @@ Aplikasi web e-commerce berbasis **Distributed Database Management System (DDBMS
 
 ## Cara Menjalankan
 
-1. Masuk ke direktori `app/` dan siapkan `.env` dari `.env.example`:
+Kebutuhan: Docker + Docker Compose, Node.js 20, dan Git.
+
+1. Clone repositori, lalu siapkan file `.env`:
    ```bash
-   cd /opt/ddbms-commerce/app
+   git clone https://github.com/liefhax/Tugas-DDBMS.git
+   cd Tugas-DDBMS
    cp .env.example .env
-   # Edit POSTGRES_PASSWORD pada .env
+   # ganti POSTGRES_PASSWORD di .env
    ```
 
-2. Install dependensi lokal (untuk menjalankan script seed, uji kegagalan, dan benchmark dari host VM):
+2. Install dependensi (untuk script seed, uji kegagalan, dan benchmark):
    ```bash
    npm install
    ```
@@ -42,7 +45,7 @@ Aplikasi web e-commerce berbasis **Distributed Database Management System (DDBMS
    docker compose -p ddbms-commerce up -d --build
    ```
 
-4. Isi data awal tetap (1.000 pelanggan dengan saldo 1.000, ID 7 dipastikan ada, dan 20 produk):
+4. Setelah semua shard siap, isi data awal (1.000 pelanggan dan 20 produk):
    ```bash
    node scripts/seed.js
    ```
@@ -76,15 +79,13 @@ Aplikasi web e-commerce berbasis **Distributed Database Management System (DDBMS
 
 * **Pengujian kegagalan (4 skenario berulang):**
   ```bash
-  cd /opt/ddbms-commerce/app
   node scripts/failure-tests.js
   ```
 * **Benchmark `autocannon` (konfigurasi 1, 2, dan 3 shard):**
   ```bash
-  cd /opt/ddbms-commerce/app
   node scripts/run-benchmark.js
   ```
-  Output `--json` mentah disimpan di `/opt/ddbms-commerce/benchmark/`.
+  Output `--json` mentah disimpan di `../benchmark/`.
 
 * **Flag Demo pada `.env`:**
   * `SHARD_COUNT`: `1`, `2`, atau `3`
